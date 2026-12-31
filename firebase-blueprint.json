@@ -1,0 +1,276 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner profile document stored strictly under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified owner email address (private PII)."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Optional owner display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1024,
+          "description": "Optional Google avatar URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile sync."
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "StudioProjectDoc": {
+      "title": "StudioProjectDoc",
+      "description": "Compact root metadata document for a manhwa studio project (no base64 blobs).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "genre": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "seriesCoverUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1024
+        },
+        "activeChapterId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "selectedTextProviderId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "selectedImageProviderId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "selectedImageModel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "chapterCount": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "title", "chapterCount", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "StoryBibleDoc": {
+      "title": "StoryBibleDoc",
+      "description": "Structured story bible data (characters, outfits, environments, props, arcs, world facts, style settings) stripped of inline base64 blobs.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "characters": { "type": "array", "description": "Bounded list of character bible entries (<= 80)." },
+        "outfits": { "type": "array", "description": "Bounded list of outfit entries (<= 160)." },
+        "environments": { "type": "array", "description": "Bounded list of environment entries (<= 80)." },
+        "propCards": { "type": "array", "description": "Bounded list of prop cards (<= 160)." },
+        "storyArcs": { "type": "array", "description": "Bounded list of story arcs (<= 40)." },
+        "worldFacts": { "type": "array", "description": "Bounded list of world facts (<= 200)." },
+        "styleProfile": { "type": "object", "description": "Project visual style settings map." },
+        "contentGuardrails": { "type": "object", "description": "Content guardrails settings map (preferHijabForWomen defaults false)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "ownerId", "characters", "outfits", "environments", "createdAt", "updatedAt"]
+    },
+    "ChapterDoc": {
+      "title": "ChapterDoc",
+      "description": "Individual chapter metadata, plan, draft, and panels (with bilingual bubbles and layouts, zero base64 blobs).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "number": { "type": "integer" },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "arcName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "standardSize": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1024
+        },
+        "rawScript": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120000
+        },
+        "draftProse": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120000
+        },
+        "plan": { "type": "object", "description": "Structured chapter plan map." },
+        "panels": { "type": "array", "description": "Bounded list of storyboard panels (<= 160)." },
+        "panelCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "number", "title", "status", "panels", "panelCount", "createdAt", "updatedAt"]
+    },
+    "SnapshotDoc": {
+      "title": "SnapshotDoc",
+      "description": "Timestamped backup snapshot metadata for a project.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "chapterCount": { "type": "integer" },
+        "panelCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "label", "chapterCount", "panelCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated owner profile (PII isolated; owner read/write only)."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudioProjectDoc" },
+      "description": "User-owned studio projects root metadata documents."
+    },
+    "/projects/{projectId}/bibles/{bibleId}": {
+      "schema": { "$ref": "#/entities/StoryBibleDoc" },
+      "description": "User-owned story bible documents (characters, outfits, environments, props, arcs, style, guardrails)."
+    },
+    "/projects/{projectId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/ChapterDoc" },
+      "description": "User-owned chapter documents containing storyboard panels, plans, drafts, and bilingual bubbles."
+    },
+    "/projects/{projectId}/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/SnapshotDoc" },
+      "description": "User-owned backup snapshot records for quick restore points."
+    }
+  }
+}

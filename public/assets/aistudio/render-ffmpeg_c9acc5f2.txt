@@ -1,0 +1,11 @@
+# أوامر FFmpeg لتحويل لوحات سِفر العمودية إلى فيديو YouTube 16:9 محلياً بدون أي صور AI إضافية
+# النمط المختار: scroll-pan
+# تأكد من وجود ffmpeg مثبتاً على جهازك، وشغّل الأوامر من داخل هذا المجلد.
+
+# مثال تمرير رأسي سينمائي (Pan Top→Bottom) لصورة عمودية واحدة:
+ffmpeg -loop 1 -i "images/01_ch00-p01.jpg" -t 6 -vf "scale=1280:-2,crop=1280:720:0:'min(ih-720,(ih-720)*t/6)'" -c:v libx264 -pix_fmt yuv420p -r 30 clip_01.mp4
+
+# قائمة التجميع الجاهزة (concat-frames.txt) بعد تحويل أو استخدام youtube-frames/:
+ffmpeg -f concat -safe 0 -i concat-frames.txt -vsync vfr -pix_fmt yuv420p -c:v libx264 -r 30 chapter-youtube-16x9.mp4
+# مع إضافة ترجمة عربية SRT:
+# ffmpeg -i chapter-youtube-16x9.mp4 -vf subtitles=captions-ar.srt -c:a copy final-subtitled.mp4

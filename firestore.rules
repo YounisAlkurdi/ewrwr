@@ -1,0 +1,267 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable hardened primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidOptionalUrl(data, key) {
+      return !(key in data) || (data[key] is string && data[key].size() <= 1024);
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalList(data, key, maxSize) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxSize);
+    }
+
+    function isValidOptionalMap(data, key) {
+      return !(key in data) || (data[key] is map && data[key].keys().size() <= 80);
+    }
+
+    function ownsProject(projectId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/projects/$(projectId))
+        && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254 && data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && isValidOptionalString(data, 'displayName', 120)
+        && isValidOptionalUrl(data, 'photoURL')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioProject(data, projectId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'chapterCount', 'schemaVersion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'genre', 'summary', 'seriesCoverUrl',
+          'activeChapterId', 'selectedTextProviderId', 'selectedImageProviderId',
+          'selectedImageModel', 'chapterCount', 'schemaVersion', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == projectId && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidOptionalString(data, 'genre', 160)
+        && isValidOptionalString(data, 'summary', 4000)
+        && isValidOptionalUrl(data, 'seriesCoverUrl')
+        && isValidOptionalString(data, 'activeChapterId', 128)
+        && isValidOptionalString(data, 'selectedTextProviderId', 80)
+        && isValidOptionalString(data, 'selectedImageProviderId', 80)
+        && isValidOptionalString(data, 'selectedImageModel', 160)
+        && data.chapterCount is int && data.chapterCount >= 0 && data.chapterCount <= 500
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoryBible(data, projectId) {
+      return data.keys().hasAll(['projectId', 'ownerId', 'characters', 'outfits', 'environments', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'projectId', 'ownerId', 'characters', 'outfits', 'environments',
+          'propCards', 'storyArcs', 'worldFacts', 'styleProfile', 'contentGuardrails',
+          'createdAt', 'updatedAt'
+        ])
+        && data.projectId is string && data.projectId == projectId && isValidId(data.projectId)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.characters is list && data.characters.size() <= 80 && (data.characters.size() == 0 || data.characters[0] is map)
+        && data.outfits is list && data.outfits.size() <= 160 && (data.outfits.size() == 0 || data.outfits[0] is map)
+        && data.environments is list && data.environments.size() <= 80 && (data.environments.size() == 0 || data.environments[0] is map)
+        && isValidOptionalList(data, 'propCards', 160)
+        && isValidOptionalList(data, 'storyArcs', 40)
+        && isValidOptionalList(data, 'worldFacts', 200)
+        && isValidOptionalMap(data, 'styleProfile')
+        && isValidOptionalMap(data, 'contentGuardrails')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChapter(data, projectId, chapterId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'number', 'title', 'status', 'panels', 'panelCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'projectId', 'ownerId', 'number', 'title', 'status', 'arcName',
+          'standardSize', 'coverImageUrl', 'rawScript', 'draftProse', 'plan',
+          'panels', 'panelCount', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == chapterId && isValidId(data.id)
+        && data.projectId is string && data.projectId == projectId && isValidId(data.projectId)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.number is int && data.number >= 0 && data.number <= 1000
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.status is string && data.status.size() >= 1 && data.status.size() <= 40
+        && isValidOptionalString(data, 'arcName', 200)
+        && isValidOptionalString(data, 'standardSize', 64)
+        && isValidOptionalUrl(data, 'coverImageUrl')
+        && isValidOptionalString(data, 'rawScript', 120000)
+        && isValidOptionalString(data, 'draftProse', 120000)
+        && isValidOptionalMap(data, 'plan')
+        && data.panels is list && data.panels.size() <= 160 && (data.panels.size() == 0 || data.panels[0] is map)
+        && data.panelCount is int && data.panelCount >= 0 && data.panelCount <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSnapshot(data, projectId, snapshotId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'label', 'chapterCount', 'panelCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'label', 'chapterCount', 'panelCount', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == snapshotId && isValidId(data.id)
+        && data.projectId is string && data.projectId == projectId && isValidId(data.projectId)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 200
+        && data.chapterCount is int && data.chapterCount >= 0 && data.chapterCount <= 500
+        && data.panelCount is int && data.panelCount >= 0 && data.panelCount <= 50000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- /users/{userId} (PII isolated, no list allowed) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- /projects/{projectId} ---
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(projectId)
+        && isValidStudioProject(incoming(), projectId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(projectId)
+        && isValidStudioProject(incoming(), projectId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'genre', 'summary', 'seriesCoverUrl', 'activeChapterId',
+          'selectedTextProviderId', 'selectedImageProviderId', 'selectedImageModel',
+          'chapterCount', 'schemaVersion', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+      // --- /projects/{projectId}/bibles/{bibleId} ---
+      match /bibles/{bibleId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(bibleId) && (resource == null || existing().ownerId == request.auth.uid) && ownsProject(projectId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(projectId) && isValidId(bibleId)
+          && isValidStoryBible(incoming(), projectId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && ownsProject(projectId);
+        allow update: if isVerified()
+          && isValidId(projectId) && isValidId(bibleId)
+          && isValidStoryBible(incoming(), projectId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'characters', 'outfits', 'environments', 'propCards', 'storyArcs',
+            'worldFacts', 'styleProfile', 'contentGuardrails', 'updatedAt'
+          ])
+          && ownsProject(projectId);
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(bibleId) && existing().ownerId == request.auth.uid && ownsProject(projectId);
+      }
+
+      // --- /projects/{projectId}/chapters/{chapterId} ---
+      match /chapters/{chapterId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(chapterId) && (resource == null || existing().ownerId == request.auth.uid) && ownsProject(projectId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(projectId) && isValidId(chapterId)
+          && isValidChapter(incoming(), projectId, chapterId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && ownsProject(projectId);
+        allow update: if isVerified()
+          && isValidId(projectId) && isValidId(chapterId)
+          && isValidChapter(incoming(), projectId, chapterId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'number', 'title', 'status', 'arcName', 'standardSize', 'coverImageUrl',
+            'rawScript', 'draftProse', 'plan', 'panels', 'panelCount', 'updatedAt'
+          ])
+          && ownsProject(projectId);
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(chapterId) && existing().ownerId == request.auth.uid && ownsProject(projectId);
+      }
+
+      // --- /projects/{projectId}/snapshots/{snapshotId} ---
+      match /snapshots/{snapshotId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(snapshotId) && (resource == null || existing().ownerId == request.auth.uid) && ownsProject(projectId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(projectId) && isValidId(snapshotId)
+          && isValidSnapshot(incoming(), projectId, snapshotId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && ownsProject(projectId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(snapshotId) && existing().ownerId == request.auth.uid && ownsProject(projectId);
+      }
+    }
+  }
+}

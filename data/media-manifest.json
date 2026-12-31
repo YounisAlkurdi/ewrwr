@@ -1,0 +1,26 @@
+{
+  "updatedAt": "2026-12-31T13:08:01.665Z",
+  "count": 2,
+  "entries": [
+    {
+      "id": "img_ae3904eb5b5a29b5c0fb82ca",
+      "filename": "ae3904eb5b5a29b5c0fb82ca.jpg",
+      "url": "/api/media/ae3904eb5b5a29b5c0fb82ca.jpg",
+      "projectId": "proj-1797959706546",
+      "kind": "character-portrait",
+      "entityId": "char-1797970373782-1tzf",
+      "label": "خالد رشيد",
+      "updatedAt": "2026-12-29T09:39:48.576Z"
+    },
+    {
+      "id": "img_77117fb58dfe5a2b0f54d659",
+      "filename": "77117fb58dfe5a2b0f54d659.jpg",
+      "url": "/api/media/77117fb58dfe5a2b0f54d659.jpg",
+      "projectId": "proj-1797959706546",
+      "kind": "character-portrait",
+      "entityId": "char-1797970373782-40hh",
+      "label": "ليلى الحسن",
+      "updatedAt": "2026-12-29T09:39:48.576Z"
+    }
+  ]
+}
